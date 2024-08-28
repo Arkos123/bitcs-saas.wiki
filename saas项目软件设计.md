@@ -587,3 +587,243 @@ graph TD
 
 # 需求六：登录与权限控制
 （此需求已在其他子模块中解决）
+--- 
+# 第二次迭代
+
+
+## 第二次迭代开发进度：
+
+- [x] 功能1-人员经验技能登记
+- [x] 功能2-项目管理的更新
+- [x] 功能3-工时登记的更新
+
+## 功能1 - 人员经验技能登记
+
+### 1\. 架构设计
+
+#### 客户端架构：
+
+```mermaid
+graph TD
+  App[App 总模块] --> LoginPage[人员登录页]
+  App --> UserPage[人员导航页]
+  UserPage--> ExperiencePage[人员经验登记页]
+  
+```
+
+#### 服务端架构：
+
+```mermaid
+graph TD
+  App[app.js 总模块] --> stuffRouter[stuffRouter]
+  App--> MongoDB[MongoDB]
+  
+```
+
+### 2\. 模块划分
+
+#### 客户端
+
+1. ExperiencePage：经验登记页
+   - 页面组成：
+     - 经验编辑栏：显示、查改经验
+     - 技能编辑栏：显示、查改技能
+   - 方法：
+     - handleExpAddSubmit() 提交经验增加表单
+     - handleExpEditSubmit() 提交经验修改表单
+     - deleteExp() 删除经验记录
+     - validateExp() 验证经验表单
+     - handleSkillAddSubmit() 提交技能增加表单
+     - handleSkillEditSubmit() 提交技能修改表单
+     - validateSkill() 验证技能表单
+     - deleteSkill() 删除技能记录
+
+#### 服务端
+
+1. routes/stuff.js：管理员工相关请求的API处理
+
+### 3\. API接口设计
+
+1. 更新工作经验 PUT stuff/experience \[{ company, startDate, endDate }\]
+2. 更新技能 PUT stuff/skills \[{ name, years, proficiency }\]
+3. 员工信息 GET stuff/stuff-data ()=\> {name,...,experience,skills }
+
+### 4\. 数据库设计（MongoDB）
+
+经验技能信息被一起存到了**人员表 Stuff 中**
+
+| 字段名 | 数据类型 | 约束 | 说明 |
+|-----|------|----|----|
+| （其他属性） | ... | ... | ... |
+| experience | \[Experence\] | 无 | 经验列表 |
+| skills | \[Skill\] | 无 | 技能列表 |
+
+experience字段每个经验属性如下
+
+| 字段名 | 类型 | 描述 |
+|-----|----|----|
+| company | String | 工作的公司 |
+| startDate | Date | 开始工作时间 |
+| endDate | Date | 结束工作时间 |
+
+skills 字段中每个技能信息字段如下
+
+| 字段名 | 类型 | 描述 | 约束 |
+|-----|----|----|----|
+| name | String | 技能名称 | 必填 |
+| years | Number | 练习时长 | 必填 |
+| proficiency | String | 熟练程度 | 必填 |
+
+## 功能2 - 项目管理更新
+
+### 1\. 架构设计
+
+#### 客户端架构：
+
+```mermaid
+graph TD
+  ProjectPage[项目管理页]--> 内部项目[内部项目管理]
+  ProjectPage--> 客户项目[客户项目管理]
+  
+```
+
+#### 服务端架构：
+
+```mermaid
+graph TD
+  App[app.js 总模块] --> projectRouter[projectRouter]
+  App--> MongoDB[MongoDB]
+  
+```
+
+### 2\. 模块划分
+
+#### 客户端
+
+1. ClientsPage：客户、项目管理
+   - 页面组成：
+     - 原客户项目管理
+     - 新增内部项目管理
+     - 增加了子项目相关的递归处理
+   - 方法：
+     - addChild() 添加子节点
+     - toggle() 展开/收起节点
+     - handleAddSubmit() 提交新节点的表单
+       - 客户节点表单：{name, phone, accountManager, `managerHistory`}
+       - 合同节点表单：{name, salesperson, status, `managerHistory`}
+       - 项目节点表单：{name, manager, dateStart, dateEnd, status, `managerHistory`, `needStaff`}
+     - editClicked() 编辑节点
+       - 客户节点表单：显示name, 编辑phone，accountManager，解除客户关系，记录经理变更历史
+       - 合同节点表单：编辑name, salesperson，显示status, 开始/结束合同，合同删除，记录经理变更历史
+       - 项目节点表单：编辑name, manager,dateStart, dateEnd，status，项目完成，项目删除，记录经理变更历史
+     - deleteCurItem() 从架构中删除节点
+     - handleEditSubmit() 处理节点编辑完成的提交
+
+#### 服务端
+
+1. routes/stuff.js：管理员工相关请求的API处理
+
+### 3\. API接口设计
+
+1.GET project/clients ()=\>{clients:\[..\], projects:\[...\], innerProjects:\[id1, id2...\]} 获取客户结构、项目信息、内部项目信息 2.PUT project/clients { clients, innerProjects } 更新客户结构信息，内部项目信息 3.POST project/register-project { name, manager, ... managerHistory, subProjects, parentProject, needStaff } =\> project 注册项目，返回项目信息 4.POST project/edit-project { \_id, name, manager, ... } 修改项目
+
+### 4\. 数据库设计（MongoDB）
+
+#### 经理变动记录：
+
+变动历史 managerHistory 结构如下
+
+| 字段名 | 数据类型 | 约束 | 说明 |
+|-----|------|----|----|
+| id | 人员id | 必填 | 经理id |
+| dateStart | Date \] | 必填 | 开始任期时间 |
+| dateEnd | Date \] | 必填 | 结束任期时间 |
+
+变动历史存到了**租户表 Terant 中**
+
+| 字段名 | 数据类型 | 约束 | 说明 |
+|-----|------|----|----|
+| （其他属性） | ... | ... | ... |
+| clients | \[Client\] \] | 无 | 客户信息 |
+| projects | \[id1, id1... \] | 无 | 内部项目列表 |
+
+客户信息内容如下
+
+| 字段名 | 数据类型 | 约束 | 说明 |
+|-----|------|----|----|
+| （其他属性） | ... | ... | ... |
+| managerHistory | ManagerHistory \] | 无 | 人员变动历史信息 |
+| contracts | \[Contracts\] | 无 | 合同列表 |
+
+合同信息内容如下
+
+| 字段名 | 数据类型 | 约束 | 说明 |
+|-----|------|----|----|
+| （其他属性） | ... | ... | ... |
+| managerHistory | ManagerHistory \] | 无 | 人员变动历史信息 |
+| projects | \[projectId\] | 无 | 项目id列表 |
+
+以及**项目表 Project 中**的项目部分中
+
+| 字段名 | 数据类型 | 约束 | 说明 |
+|-----|------|----|----|
+| （其他属性） | ... | ... | ... |
+| managerHistory | ManagerHistory \] | 无 | 人员变动历史信息 |
+| subProjects | \[id1, id1... \] | 无 | 子项目列表 |
+| parentProject | projectId | 无 | 父项目id |
+| needStaff | boolean | 必填 | 是否需要分配人员 |
+
+## 功能3 - 工时登记更新更新
+
+### 1\. 架构设计
+
+#### 客户端架构：
+
+```mermaid
+graph TD
+  APP[APP]--> 租户视图[租户视图]
+  APP--> 员工视图[员工视图]
+  租户视图--> 项目管理页[项目管理页]
+  员工视图--> 工时登记页[工时登记页]
+  
+```
+
+#### 服务端架构：
+
+```mermaid
+graph TD
+  App[app.js 总模块] --> projectRouter[projectRouter]
+  App --> stuffRouter[stuffRouter]
+  App--> MongoDB[MongoDB]
+  
+```
+
+### 2\. 模块划分
+
+#### 客户端
+
+1. ClientsPage：客户、项目管理
+   - 创建项目时，增加工时填报方式：在父项目填报/子项目填报/都可
+2. WorkHourPage：员工工时登记
+   - 增加显示公共项目（所有人都可报）的工时填报选项。
+   - 增加其他工时填报选项（不属于任何项目）
+
+#### 服务端
+
+1. routes/stuff.js：管理员工相关请求的API处理
+2. routes/project.js：管理项目相关请求的API处理
+
+### 3\. API接口设计
+
+1.GET project/public-projects ()=\>{publics, projects:\[...\]} 员工获取公司的公共项目信息
+
+### 4\. 数据库设计（MongoDB）
+
+#### 项目表 Project 变动 ：
+
+| 字段名 | 数据类型 | 约束 | 说明 |
+|-----|------|----|----|
+| （其他属性） | ... | ... | ... |
+| rootProject | projectId \] | 无 | 记录子项目所属的根项目（用于填报工时时定位） |
+| whRule | String | 'root'或'leaf'或'all' | 工时填报规则<br>- root:在根项目报<br>- leaf:在子项目报<br>- all:都可 |
+
